@@ -1,0 +1,30 @@
+[
+  {
+    "id": "tech-1",
+    "name": "林晚晴",
+    "title": "首席头疗师",
+    "avatar": "/avatars/tech-1.svg",
+    "active": true
+  },
+  {
+    "id": "tech-2",
+    "name": "苏明月",
+    "title": "资深芳疗师",
+    "avatar": "/avatars/tech-2.svg",
+    "active": true
+  },
+  {
+    "id": "tech-3",
+    "name": "陈知微",
+    "title": "高级经络师",
+    "avatar": "/avatars/tech-3.svg",
+    "active": true
+  },
+  {
+    "id": "tech-4",
+    "name": "周予安",
+    "title": "舒缓理疗师",
+    "avatar": "/avatars/tech-4.svg",
+    "active": true
+  }
+]

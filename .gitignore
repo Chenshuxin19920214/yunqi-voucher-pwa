@@ -1,0 +1,6 @@
+node_modules/
+dist/
+release/
+certs/
+server/data/*.tmp
+.DS_Store

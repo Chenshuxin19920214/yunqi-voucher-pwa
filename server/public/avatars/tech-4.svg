@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EFECE6"/>
+      <stop offset="100%" stop-color="#DDD6C7"/>
+    </linearGradient>
+    <linearGradient id="robe4" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5E6E58"/>
+      <stop offset="100%" stop-color="#455340"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg4)"/>
+  <circle cx="52" cy="54" r="32" fill="#FFFFFF" opacity="0.34"/>
+  <!-- Short neat hair -->
+  <ellipse cx="120" cy="96" rx="44" ry="44" fill="#2A2623"/>
+  <!-- Shoulders -->
+  <path d="M36 240 C40 182 76 164 120 164 C164 164 200 182 204 240 Z" fill="url(#robe4)"/>
+  <path d="M96 166 L120 198 L144 166" fill="#F4F0E8"/>
+  <path d="M96 166 L120 198 L144 166" fill="none" stroke="#CBB286" stroke-width="2.5"/>
+  <!-- Neck -->
+  <rect x="107" y="140" width="26" height="30" rx="10" fill="#EBC5AC"/>
+  <!-- Face -->
+  <ellipse cx="120" cy="108" rx="37" ry="43" fill="#F3D3BC"/>
+  <!-- Hair top -->
+  <path d="M82 102 C82 68 100 56 120 56 C140 56 158 68 158 102 C152 84 139 76 120 76 C101 76 88 84 82 102 Z" fill="#2A2623"/>
+  <!-- Features -->
+  <circle cx="106" cy="107" r="3.2" fill="#2C2522"/>
+  <circle cx="134" cy="107" r="3.2" fill="#2C2522"/>
+  <path d="M99 98 Q106 95 113 98" stroke="#2C2522" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M127 98 Q134 95 141 98" stroke="#2C2522" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+  <path d="M112 128 Q120 134 128 128" stroke="#B67664" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E7EFE9"/>
+      <stop offset="100%" stop-color="#C9DDD0"/>
+    </linearGradient>
+    <linearGradient id="robe1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4A6B5D"/>
+      <stop offset="100%" stop-color="#355245"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg1)"/>
+  <circle cx="195" cy="48" r="34" fill="#FFFFFF" opacity="0.28"/>
+  <circle cx="42" cy="196" r="40" fill="#4A6B5D" opacity="0.08"/>
+  <!-- Hair back -->
+  <ellipse cx="120" cy="108" rx="52" ry="58" fill="#2F2623"/>
+  <circle cx="120" cy="54" r="18" fill="#2F2623"/>
+  <path d="M104 54 Q120 44 136 54" stroke="#D4AF7A" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- Shoulders & Spa Uniform -->
+  <path d="M40 240 C44 184 78 164 120 164 C162 164 196 184 200 240 Z" fill="url(#robe1)"/>
+  <path d="M98 166 L120 198 L142 166" fill="#F5EDE3" opacity="0.92"/>
+  <path d="M98 166 L120 198 L142 166" fill="none" stroke="#D4AF7A" stroke-width="2.5"/>
+  <!-- Neck -->
+  <rect x="108" y="142" width="24" height="28" rx="10" fill="#F4D3BE"/>
+  <!-- Face -->
+  <ellipse cx="120" cy="108" rx="37" ry="44" fill="#F9DEC9"/>
+  <!-- Hair bangs -->
+  <path d="M82 104 C82 70 100 58 120 58 C140 58 158 70 158 104 C150 86 138 78 124 76 C108 78 92 88 82 104 Z" fill="#2F2623"/>
+  <!-- Soft facial features -->
+  <path d="M101 106 Q107 102 113 106" stroke="#3D2E29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M127 106 Q133 102 139 106" stroke="#3D2E29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <ellipse cx="98" cy="118" rx="6.5" ry="3.5" fill="#E8A298" opacity="0.45"/>
+  <ellipse cx="142" cy="118" rx="6.5" ry="3.5" fill="#E8A298" opacity="0.45"/>
+  <path d="M112 128 Q120 135 128 128" stroke="#C5736A" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+</svg>

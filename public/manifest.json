@@ -1,0 +1,19 @@
+{
+  "name": "云栖头疗 · 本地发券核销",
+  "short_name": "头疗验券",
+  "description": "本地 300 码发券生成电子券图片与摄像头扫码验券工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F1E9",
+  "theme_color": "#2B4A3E",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
