@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Html5Qrcode, Html5QrcodeSupportedFormats, type CameraDevice } from 'html5-qrcode';
-import { Camera, CameraOff, Image as ImageIcon, Keyboard, SwitchCamera } from 'lucide-react';
+import { Camera, CameraOff, Image as ImageIcon, Keyboard, SwitchCamera, Zap } from 'lucide-react';
 import { api } from '../api/client';
 import type { VerifyResponse, VoucherStats } from '../types';
 import { playFeedback } from '../utils/feedback';
+import { isNativeAndroidApp, QingqiuNative } from '../utils/nativeBridge';
+import {
+  decodeQrFromImageFile,
+  startWebCameraScan,
+  type WebCameraScannerHandle,
+} from '../utils/qrScanner';
 import { VerifyResultOverlay } from './VerifyResultOverlay';
 
 interface VerifyTabProps {
@@ -11,112 +16,38 @@ interface VerifyTabProps {
   onToast: (msg: string) => void;
 }
 
-const READER_ID = 'qr-reader';
-const FILE_READER_ID = 'qr-file-reader-hidden';
-
-function pickBestBackCameraIndex(cameras: CameraDevice[]): number {
-  if (cameras.length <= 1) return 0;
-  // Prefer main rear/back camera (avoid front, macro, ultra-wide if labeled)
-  const backMainIdx = cameras.findIndex((c) => {
-    const label = (c.label || '').toLowerCase();
-    const isBack = label.includes('back') || label.includes('rear') || label.includes('后置') || label.includes('environment');
-    const isWeird = label.includes('wide') || label.includes('macro') || label.includes('tele') || label.includes('depth');
-    return isBack && !isWeird;
-  });
-  if (backMainIdx !== -1) return backMainIdx;
-
-  const anyBackIdx = cameras.findIndex((c) => {
-    const label = (c.label || '').toLowerCase();
-    return label.includes('back') || label.includes('rear') || label.includes('后置') || label.includes('environment');
-  });
-  if (anyBackIdx !== -1) return anyBackIdx;
-
-  // On many Android devices, the last camera in the list is the main rear camera
-  return cameras.length - 1;
-}
-
-async function resizeImageForQrScan(file: File, maxDim = 1200): Promise<File> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const w = Math.round(img.width * scale);
-      const h = Math.round(img.height * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(file);
-        return;
-      }
-      // Composite on white so transparent PNG posters have crisp contrast!
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            resolve(file);
-            return;
-          }
-          resolve(new File([blob], 'scan.jpg', { type: 'image/jpeg' }));
-        },
-        'image/jpeg',
-        0.92
-      );
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('无法读取所选图片'));
-    };
-    img.src = url;
-  });
-}
-
 export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
+  const isNativeApk = isNativeAndroidApp();
   const [scanning, setScanning] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [cameras, setCameras] = useState<CameraDevice[]>([]);
-  const [cameraIdx, setCameraIdx] = useState<number>(0);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceIdx, setDeviceIdx] = useState(0);
   const [manualCode, setManualCode] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [result, setResult] = useState<VerifyResponse | null>(null);
 
-  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const handleRef = useRef<WebCameraScannerHandle | null>(null);
   const busyRef = useRef(false);
 
-  const stopCamera = async () => {
-    const inst = scannerRef.current;
-    if (!inst) {
-      setScanning(false);
-      return;
+  const stopWebCamera = () => {
+    if (handleRef.current) {
+      handleRef.current.stop();
+      handleRef.current = null;
     }
-    try {
-      if (inst.isScanning) {
-        await inst.stop();
-      }
-      inst.clear();
-    } catch {
-      // ignore stop errors
-    } finally {
-      scannerRef.current = null;
-      setScanning(false);
-    }
+    setScanning(false);
   };
 
   useEffect(() => {
     const handleVisibility = () => {
       if (document.hidden) {
-        stopCamera();
+        stopWebCamera();
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      stopCamera();
+      stopWebCamera();
     };
   }, []);
 
@@ -146,7 +77,25 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
     }
   };
 
+  const startNativeScan = async () => {
+    setCameraError(null);
+    setResult(null);
+    try {
+      const res = await QingqiuNative.scanQrCode();
+      if (res?.ok && res.code) {
+        await submitVerification(res.code);
+      }
+    } catch (err) {
+      setCameraError((err as Error).message || '无法拉起原生扫码器，请检查相机权限');
+    }
+  };
+
   const startCamera = async (overrideDeviceIdx?: number) => {
+    if (isNativeApk) {
+      await startNativeScan();
+      return;
+    }
+
     setCameraError(null);
     setResult(null);
 
@@ -162,67 +111,42 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
       return;
     }
 
+    stopWebCamera();
+    setScanning(true);
+
+    // Wait a frame so <video> is mounted cleanly
+    await new Promise((r) => requestAnimationFrame(r));
+    const videoEl = videoRef.current;
+    if (!videoEl) {
+      setScanning(false);
+      return;
+    }
+
     try {
-      await stopCamera();
+      const targetDeviceId =
+        overrideDeviceIdx !== undefined ? devices[overrideDeviceIdx]?.deviceId : undefined;
 
-      // Wait one animation frame so #qr-reader has real layout dimensions
-      setScanning(true);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-
-      const html5QrCode = new Html5Qrcode(READER_ID, {
-        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-        useBarCodeDetectorIfSupported: true,
-        verbose: false,
-      });
-      scannerRef.current = html5QrCode;
-
-      // Enumerate cameras if possible so user can switch lens on multi-camera Android phones
-      let availableCameras = cameras;
-      let targetIdx = overrideDeviceIdx ?? cameraIdx;
-      let cameraSource: string | MediaTrackConstraints = {
-        facingMode: { ideal: 'environment' },
-      };
-
-      if (overrideDeviceIdx !== undefined && availableCameras[overrideDeviceIdx]) {
-        cameraSource = availableCameras[overrideDeviceIdx].id;
-        setCameraIdx(overrideDeviceIdx);
-      } else {
-        try {
-          const list = await Html5Qrcode.getCameras();
-          if (list && list.length > 0) {
-            availableCameras = list;
-            setCameras(list);
-            targetIdx = pickBestBackCameraIndex(list);
-            setCameraIdx(targetIdx);
-            cameraSource = list[targetIdx].id;
-          }
-        } catch {
-          // Fall back to facingMode: environment constraint
-        }
-      }
-
-      // Full-frame QR scanning (no restrictive qrbox crop or forced 1:1 aspect ratio!)
-      await html5QrCode.start(
-        cameraSource,
-        {
-          fps: 15,
-          disableFlip: false,
-        },
-        async (decodedText) => {
-          if (busyRef.current) return;
-          await stopCamera();
+      const handle = await startWebCameraScan({
+        videoEl,
+        deviceId: targetDeviceId,
+        onDecoded: async (decodedText) => {
+          handleRef.current = null;
+          setScanning(false);
           await submitVerification(decodedText);
         },
-        () => {
-          // per-frame miss is normal
-        }
-      );
+      });
+
+      handleRef.current = handle;
+      if (handle.devices.length > 0) {
+        setDevices(handle.devices);
+        const idx = handle.devices.findIndex((d) => d.deviceId === handle.activeDeviceId);
+        if (idx >= 0) setDeviceIdx(idx);
+      }
     } catch (err) {
-      setScanning(false);
-      scannerRef.current = null;
+      stopWebCamera();
       const msg = (err as Error)?.message || '';
       if (msg.includes('Permission') || msg.includes('NotAllowed')) {
-        setCameraError('未获得摄像头权限，请在手机「应用权限设置」中允许相机权限后重试。');
+        setCameraError('未获得摄像头权限，请在浏览器或系统设置中允许相机权限后重试。');
       } else {
         setCameraError('无法打开摄像头，请检查权限或使用下方「相册选图识码 / 手动输入」。');
       }
@@ -230,13 +154,14 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
   };
 
   const handleSwitchCamera = async () => {
-    if (cameras.length < 2) {
+    if (devices.length < 2) {
       onToast('未检测到其他可用摄像头');
       return;
     }
-    const nextIdx = (cameraIdx + 1) % cameras.length;
+    const nextIdx = (deviceIdx + 1) % devices.length;
+    setDeviceIdx(nextIdx);
     await startCamera(nextIdx);
-    onToast(`已切换镜头 (${nextIdx + 1}/${cameras.length})`);
+    onToast(`已切换镜头 (${nextIdx + 1}/${devices.length})`);
   };
 
   const handleImageScan = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -244,27 +169,11 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
     e.target.value = '';
     if (!file) return;
 
-    await stopCamera();
+    stopWebCamera();
     setCameraError(null);
     setVerifying(true);
     try {
-      const fileScanner = new Html5Qrcode(FILE_READER_ID, {
-        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-        useBarCodeDetectorIfSupported: true,
-        verbose: false,
-      });
-
-      let decoded = '';
-      try {
-        // First composite onto crisp white & normalize resolution (fixes transparent PNG & huge 50MP photos!)
-        const prepared = await resizeImageForQrScan(file, 1200);
-        decoded = await fileScanner.scanFile(prepared, false);
-      } catch {
-        // Fallback to raw original file
-        decoded = await fileScanner.scanFile(file, false);
-      }
-
-      fileScanner.clear();
+      const decoded = await decodeQrFromImageFile(file);
       setVerifying(false);
       await submitVerification(decoded);
     } catch {
@@ -280,15 +189,12 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
       onToast('请输入券码');
       return;
     }
-    await stopCamera();
+    stopWebCamera();
     await submitVerification(manualCode);
   };
 
   return (
     <div>
-      {/* Hidden container for file QR decoding */}
-      <div id={FILE_READER_ID} style={{ display: 'none' }} />
-
       {/* Celebratory Full-Screen Verification Overlay */}
       <VerifyResultOverlay
         result={result}
@@ -306,61 +212,87 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
             <Camera size={16} color="#462e16" />
             摄像头扫码验券
           </h2>
-          {scanning && (
-            <div style={{ display: 'flex', gap: 6 }}>
-              {cameras.length > 1 && (
-                <button type="button" className="link-btn" onClick={handleSwitchCamera}>
-                  <SwitchCamera size={14} /> 切镜头
+          {isNativeApk ? (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: '#2f7d53',
+                background: '#eaf5ee',
+                padding: '3px 9px',
+                borderRadius: 999,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 3,
+              }}
+            >
+              <Zap size={11} /> 原生硬件极速扫码
+            </span>
+          ) : (
+            scanning && (
+              <div style={{ display: 'flex', gap: 6 }}>
+                {devices.length > 1 && (
+                  <button type="button" className="link-btn" onClick={handleSwitchCamera}>
+                    <SwitchCamera size={14} /> 切镜头
+                  </button>
+                )}
+                <button type="button" className="link-btn" onClick={stopWebCamera}>
+                  <CameraOff size={14} /> 关闭
                 </button>
-              )}
-              <button type="button" className="link-btn" onClick={stopCamera}>
-                <CameraOff size={14} /> 关闭
-              </button>
-            </div>
+              </div>
+            )
           )}
         </div>
 
         <div className="scanner-box">
-          {/* Keep #qr-reader always mounted with real width so Html5Qrcode never measures 0px */}
-          <div
-            id={READER_ID}
-            style={{
-              width: '100%',
-              minHeight: 280,
-              visibility: scanning ? 'visible' : 'hidden',
-            }}
-          />
-          {scanning && (
+          {!isNativeApk && (
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              style={{
+                width: '100%',
+                height: 300,
+                objectFit: 'cover',
+                display: scanning ? 'block' : 'none',
+              }}
+            />
+          )}
+
+          {!isNativeApk && scanning && (
             <>
               <div className="scanner-reticle" />
               <div className="scanner-laser" />
-              <div className="scanner-status-pill">正在全画面自动识别二维码…</div>
+              <div className="scanner-status-pill">正在自动对焦极速识别…</div>
             </>
           )}
-          {!scanning && (
-            <div className="scanner-placeholder scanner-overlay-placeholder">
-              <Camera size={38} color="#e5c185" />
+
+          {(!scanning || isNativeApk) && (
+            <div className="scanner-placeholder">
+              <Camera size={40} color="#e5c185" />
               <p>
                 {cameraError
                   ? cameraError
-                  : '开启手机后置摄像头，对准顾客青丘礼券上的二维码即可自动核销并弹出成功提示。'}
+                  : isNativeApk
+                  ? '点击下方按钮拉起原生硬件扫一扫（连续自动对焦 + 开灯补光），秒速核销青丘礼券。'
+                  : '开启手机后置摄像头，对准顾客青丘礼券上的二维码即可极速自动核销。'}
               </p>
               <button
                 type="button"
                 className="primary-btn"
-                style={{ minHeight: 46, fontSize: 14, maxWidth: 224, margin: '0 auto' }}
+                style={{ minHeight: 48, fontSize: 14.5, maxWidth: 230, margin: '0 auto' }}
                 onClick={() => startCamera()}
                 disabled={verifying}
               >
-                <Camera size={16} /> 开启摄像头扫码
+                <Camera size={17} /> {isNativeApk ? '原生扫一扫核销' : '开启摄像头扫码'}
               </button>
             </div>
           )}
         </div>
 
         <div className="scanner-actions">
-          {scanning ? (
-            <button type="button" className="secondary-btn" onClick={stopCamera}>
+          {!isNativeApk && scanning ? (
+            <button type="button" className="secondary-btn" onClick={stopWebCamera}>
               <CameraOff size={16} /> 停止扫描
             </button>
           ) : (
@@ -370,7 +302,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
               onClick={() => startCamera()}
               disabled={verifying}
             >
-              <Camera size={16} /> 启动扫码
+              <Camera size={16} /> {isNativeApk ? '启动原生扫码' : '启动扫码'}
             </button>
           )}
 

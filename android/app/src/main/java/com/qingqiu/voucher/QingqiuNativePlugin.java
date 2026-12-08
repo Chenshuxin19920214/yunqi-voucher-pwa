@@ -1,5 +1,6 @@
 package com.qingqiu.voucher;
 
+import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.media.MediaScannerConnection;
@@ -8,11 +9,13 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -36,6 +39,28 @@ public class QingqiuNativePlugin extends Plugin {
             return fallback;
         }
         return filename.replaceAll("[\\\\/:*?\"<>|]", "_");
+    }
+
+    @PluginMethod
+    public void scanQrCode(PluginCall call) {
+        Intent intent = new Intent(getContext(), QingqiuScanActivity.class);
+        startActivityForResult(call, intent, "handleScanResult");
+    }
+
+    @ActivityCallback
+    private void handleScanResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject ret = new JSObject();
+        if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+            String code = result.getData().getStringExtra(QingqiuScanActivity.EXTRA_CODE);
+            ret.put("ok", true);
+            ret.put("code", code != null ? code : "");
+            call.resolve(ret);
+        } else {
+            ret.put("ok", false);
+            ret.put("cancelled", true);
+            call.resolve(ret);
+        }
     }
 
     @PluginMethod

@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 export interface QingqiuNativePlugin {
+  scanQrCode(): Promise<{ ok: boolean; code?: string; cancelled?: boolean }>;
   saveImageToGallery(options: {
     dataUrl: string;
     filename: string;
