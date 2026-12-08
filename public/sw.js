@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qingqiu-voucher-pwa-v3';
+const CACHE_NAME = 'qingqiu-voucher-pwa-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './icon.svg',
   './brand/hero-spa.jpg',
   './brand/logo-card.jpg',
+  './brand/voucher-template.webp',
   './brand/qingqiu-seal.svg',
   './brand/qingqiu-seal-light.svg',
   './avatars/tech-01.jpg',
@@ -40,7 +41,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML so updates propagate immediately; cache-first fallback offline
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(req)
