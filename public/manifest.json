@@ -1,13 +1,13 @@
 {
-  "name": "云栖头疗 · 本地发券核销",
-  "short_name": "头疗验券",
-  "description": "本地 300 码发券生成电子券图片与摄像头扫码验券工具",
+  "name": "青丘 · 东方养生 SPA 验券台",
+  "short_name": "青丘验券",
+  "description": "青丘东方养生·SPA·采耳 本地发券与扫码核销工作台",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F5F1E9",
-  "theme_color": "#2B4A3E",
+  "background_color": "#F6EFE4",
+  "theme_color": "#462E16",
   "icons": [
     {
       "src": "./icon.svg",

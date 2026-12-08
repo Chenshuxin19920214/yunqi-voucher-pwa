@@ -9,7 +9,7 @@ import type {
   VoucherStats,
 } from '../types';
 
-const STORAGE_KEY = 'yunqi_headspa_voucher_pwa_v1';
+const STORAGE_KEY = 'qingqiu_spa_voucher_pwa_v2';
 
 interface PersistedState {
   version: number;
@@ -19,8 +19,8 @@ interface PersistedState {
 }
 
 export const DEFAULT_CONFIG: StoreConfig = {
-  storeName: '云栖 · 东方头疗馆',
-  storeSubtitle: '专属体验礼券',
+  storeName: '青丘',
+  storeSubtitle: '东方养生 · SPA · 采耳',
   defaultServiceName: '舒缓头疗',
   defaultDuration: '15分钟',
   defaultValidityDays: 10,
@@ -29,38 +29,31 @@ export const DEFAULT_CONFIG: StoreConfig = {
 
 export const DEFAULT_TECHNICIANS: Technician[] = [
   {
-    id: 'tech-1',
-    name: '林晚晴',
+    id: 'tech-01',
+    name: '01号技师',
     title: '首席头疗师',
-    avatar: './avatars/tech-1.svg',
+    avatar: './avatars/tech-01.jpg',
     active: true,
   },
   {
-    id: 'tech-2',
-    name: '苏明月',
-    title: '资深芳疗师',
-    avatar: './avatars/tech-2.svg',
+    id: 'tech-02',
+    name: '02号技师',
+    title: '资深SPA师',
+    avatar: './avatars/tech-02.jpg',
     active: true,
   },
   {
-    id: 'tech-3',
-    name: '陈知微',
-    title: '高级经络师',
-    avatar: './avatars/tech-3.svg',
-    active: true,
-  },
-  {
-    id: 'tech-4',
-    name: '周予安',
-    title: '舒缓理疗师',
-    avatar: './avatars/tech-4.svg',
+    id: 'tech-03',
+    name: '03号技师',
+    title: '高级舒缓师',
+    avatar: './avatars/tech-03.jpg',
     active: true,
   },
 ];
 
 function createFreshState(): PersistedState {
   return {
-    version: 1,
+    version: 2,
     config: { ...DEFAULT_CONFIG },
     technicians: DEFAULT_TECHNICIANS.map((t) => ({ ...t })),
     codes: PRESET_CODES_300.map((code, idx) => ({
@@ -154,7 +147,7 @@ function normalizeCode(raw: string): string {
   return raw.trim().toUpperCase();
 }
 
-export function compressAvatarImage(dataUrl: string, size = 256): Promise<string> {
+export function compressAvatarImage(dataUrl: string, size = 360): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -169,8 +162,10 @@ export function compressAvatarImage(dataUrl: string, size = 256): Promise<string
       const scale = Math.max(size / img.width, size / img.height);
       const drawW = img.width * scale;
       const drawH = img.height * scale;
-      ctx.drawImage(img, (size - drawW) / 2, (size - drawH) / 2, drawW, drawH);
-      resolve(canvas.toDataURL('image/jpeg', 0.84));
+      // Bias slightly upward so portrait faces stay centered
+      const offsetY = (size - drawH) * 0.25;
+      ctx.drawImage(img, (size - drawW) / 2, offsetY, drawW, drawH);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
     };
     img.onerror = () => reject(new Error('无法读取所选图片，请换一张重试'));
     img.src = dataUrl;
@@ -208,22 +203,52 @@ export const localEngine = {
   }): Promise<{ ok: boolean; technician: Technician; technicians: Technician[]; message?: string }> {
     const name = payload.name.trim();
     if (!name) {
-      return { ok: false, technician: DEFAULT_TECHNICIANS[0], technicians: [], message: '请输入技师姓名' };
+      return {
+        ok: false,
+        technician: DEFAULT_TECHNICIANS[0],
+        technicians: [],
+        message: '请输入技师姓名',
+      };
     }
     const state = loadState();
+    const fallbackIdx = (state.technicians.length % 3) + 1;
     const avatar = payload.avatarDataUrl
       ? await compressAvatarImage(payload.avatarDataUrl)
-      : `./avatars/tech-${(state.technicians.length % 4) + 1}.svg`;
+      : `./avatars/tech-0${fallbackIdx}.jpg`;
     const technician: Technician = {
       id: `tech-${Date.now()}`,
       name,
-      title: payload.title?.trim() || '头疗技师',
+      title: payload.title?.trim() || '养生技师',
       avatar,
       active: true,
     };
     state.technicians.push(technician);
     saveState(state);
     return { ok: true, technician, technicians: state.technicians };
+  },
+
+  async updateTechnician(
+    id: string,
+    payload: { name?: string; title?: string; avatarDataUrl?: string }
+  ): Promise<{ ok: boolean; technician?: Technician; technicians: Technician[]; message?: string }> {
+    const state = loadState();
+    const idx = state.technicians.findIndex((t) => t.id === id);
+    if (idx === -1) {
+      return { ok: false, technicians: state.technicians, message: '未找到该技师' };
+    }
+    const existing = state.technicians[idx];
+    const nextAvatar = payload.avatarDataUrl
+      ? await compressAvatarImage(payload.avatarDataUrl)
+      : existing.avatar;
+    const updated: Technician = {
+      ...existing,
+      name: payload.name?.trim() || existing.name,
+      title: payload.title !== undefined ? payload.title.trim() || '养生技师' : existing.title,
+      avatar: nextAvatar,
+    };
+    state.technicians[idx] = updated;
+    saveState(state);
+    return { ok: true, technician: updated, technicians: state.technicians };
   },
 
   deleteTechnician(id: string): { ok: boolean; technicians: Technician[]; message?: string } {
@@ -311,7 +336,7 @@ export const localEngine = {
       return {
         ok: false,
         status: 'NOT_FOUND',
-        message: '验券失败：该券码不在本地密码表中',
+        message: '该券码不在本地密码表中',
         stats: computeStats(state.codes),
       };
     }
@@ -321,7 +346,7 @@ export const localEngine = {
       return {
         ok: false,
         status: 'NOT_ISSUED',
-        message: '验券失败：该券码尚未发放，无法核销',
+        message: '该券码尚未发放，无法核销',
         voucher: target,
         stats: computeStats(state.codes),
       };
@@ -331,7 +356,7 @@ export const localEngine = {
       return {
         ok: false,
         status: 'ALREADY_REDEEMED',
-        message: '验券失败：该券已核销，不可重复使用',
+        message: '该券已核销，不可重复使用',
         voucher: target,
         stats: computeStats(state.codes),
       };
@@ -341,7 +366,7 @@ export const localEngine = {
       return {
         ok: false,
         status: 'EXPIRED',
-        message: '验券失败：该券已超过 10 天有效期',
+        message: '该券已超过 10 天有效期',
         voucher: target,
         stats: computeStats(state.codes),
       };
@@ -358,7 +383,7 @@ export const localEngine = {
     return {
       ok: true,
       status: 'SUCCESS',
-      message: '验券成功！已标记核销',
+      message: '验券成功',
       voucher: updated,
       stats: computeStats(state.codes),
     };
@@ -447,7 +472,7 @@ export const localEngine = {
     }
 
     const nextState: PersistedState = {
-      version: 1,
+      version: 2,
       config: { ...DEFAULT_CONFIG, ...parsed.config },
       technicians: parsed.technicians,
       codes: parsed.codes,

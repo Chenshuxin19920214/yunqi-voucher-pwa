@@ -18,7 +18,6 @@ export function App() {
   const [activeVoucher, setActiveVoucher] = useState<VoucherRecord | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -30,38 +29,20 @@ export function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const loadBootstrap = useCallback(async () => {
-    try {
-      setLoadError(null);
-      const data = await api.getBootstrap();
+  useEffect(() => {
+    api.getBootstrap().then((data) => {
       setConfig(data.config);
       setTechnicians(data.technicians);
       setStats(data.stats);
-    } catch (err) {
-      setLoadError((err as Error).message || '无法连接本地服务');
-    }
+    });
   }, []);
-
-  useEffect(() => {
-    loadBootstrap();
-  }, [loadBootstrap]);
-
-  if (loadError) {
-    return (
-      <div className="app-shell" style={{ justifyContent: 'center', padding: 24, textAlign: 'center' }}>
-        <h3>连接本地后端失败</h3>
-        <p style={{ fontSize: 13, color: '#627068' }}>{loadError}</p>
-        <button className="primary-btn" onClick={loadBootstrap}>
-          重新连接
-        </button>
-      </div>
-    );
-  }
 
   if (!config || !stats) {
     return (
       <div className="app-shell" style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <div style={{ color: '#627068', fontSize: 14 }}>正在加载本地验券系统...</div>
+        <div className="serif" style={{ color: '#755b43', fontSize: 15, letterSpacing: 2 }}>
+          青丘 · 正在载入...
+        </div>
       </div>
     );
   }
@@ -73,36 +54,53 @@ export function App() {
     <div className="app-shell">
       {toast && <div className="toast">{toast}</div>}
 
-      {/* Top Brand Header */}
+      {/* Top Qingqiu Editorial Header */}
       <header className="app-header">
-        <div className="header-top">
-          <div>
-            <h1 className="brand-title">{config.storeName}</h1>
-            <p className="brand-sub">本地发券 · 扫码核销工作台</p>
-          </div>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setManageOpen(true)}
-          >
-            <Settings size={14} /> 门店/技师
-          </button>
-        </div>
+        <div
+          className="header-photo-bg"
+          style={{ backgroundImage: 'url(./brand/hero-spa.jpg)' }}
+        />
+        <div className="header-photo-veil" />
 
-        <div className="quota-strip">
-          <div className="quota-row">
-            <span>
-              {stats.exhausted ? '300 个密码已全部发完（发券失效）' : '本地密码表剩余可发'}
-            </span>
-            <span>
-              <strong>{stats.available}</strong> / {stats.total}
-            </span>
+        <div className="header-inner">
+          <div className="header-top">
+            <div className="brand-lockup">
+              <div className="brand-seal">
+                <img src="./brand/qingqiu-seal-light.svg" alt="青丘印章" />
+              </div>
+              <div>
+                <h1 className="brand-title">
+                  {config.storeName}
+                  <span className="brand-en">QING QIU</span>
+                </h1>
+                <p className="brand-sub">{config.storeSubtitle}</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setManageOpen(true)}
+            >
+              <Settings size={13} /> 门店/技师
+            </button>
           </div>
-          <div className="quota-bar">
-            <div
-              className={`quota-bar-fill ${stats.exhausted ? 'exhausted' : ''}`}
-              style={{ width: `${usedPercent}%` }}
-            />
+
+          <div className="quota-strip">
+            <div className="quota-row">
+              <span>
+                {stats.exhausted ? '300 个密码已发完 · 发券功能已失效' : '让紧绷，慢慢松开 · 剩余可发'}
+              </span>
+              <span>
+                <strong>{stats.available}</strong> / {stats.total}
+              </span>
+            </div>
+            <div className="quota-bar">
+              <div
+                className={`quota-bar-fill ${stats.exhausted ? 'exhausted' : ''}`}
+                style={{ width: `${usedPercent}%` }}
+              />
+            </div>
           </div>
         </div>
       </header>
@@ -204,4 +202,5 @@ export function App() {
     </div>
   );
 }
+
 export default App;

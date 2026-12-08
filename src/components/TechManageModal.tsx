@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { ImagePlus, Plus, Store, Trash2, X } from 'lucide-react';
+import { Check, ImagePlus, Pencil, Plus, Store, Trash2, X } from 'lucide-react';
 import { api } from '../api/client';
 import type { StoreConfig, Technician } from '../types';
 
@@ -22,27 +22,82 @@ export function TechManageModal({
 }: TechManageModalProps) {
   const [storeName, setStoreName] = useState(config.storeName);
   const [storeSubtitle, setStoreSubtitle] = useState(config.storeSubtitle);
+
+  // Add new technician form
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(undefined);
+
+  // Inline edit existing technician state
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [editAvatar, setEditAvatar] = useState<string | undefined>(undefined);
+
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      onToast('图片请控制在 4MB 以内');
+  const readImageFile = (file: File, onLoaded: (url: string) => void) => {
+    if (file.size > 6 * 1024 * 1024) {
+      onToast('图片请控制在 6MB 以内');
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setAvatarDataUrl(reader.result);
+        onLoaded(reader.result);
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    readImageFile(file, setAvatarDataUrl);
+  };
+
+  const handleEditFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    readImageFile(file, setEditAvatar);
+  };
+
+  const startEdit = (tech: Technician) => {
+    setEditingId(tech.id);
+    setEditName(tech.name);
+    setEditTitle(tech.title);
+    setEditAvatar(undefined);
+  };
+
+  const handleSaveEdit = async (id: string) => {
+    if (!editName.trim()) {
+      onToast('技师姓名不能为空');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await api.updateTechnician(id, {
+        name: editName.trim(),
+        title: editTitle.trim(),
+        avatarDataUrl: editAvatar,
+      });
+      if (res.ok) {
+        onUpdated({ technicians: res.technicians });
+        setEditingId(null);
+        setEditAvatar(undefined);
+        onToast('技师资料已更新');
+      } else {
+        onToast(res.message || '更新失败');
+      }
+    } catch (err) {
+      onToast((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleSaveStore = async (e: FormEvent) => {
@@ -72,7 +127,7 @@ export function TechManageModal({
     try {
       const res = await api.addTechnician({
         name: name.trim(),
-        title: title.trim() || '头疗技师',
+        title: title.trim() || '养生技师',
         avatarDataUrl,
       });
       if (res.ok) {
@@ -101,6 +156,7 @@ export function TechManageModal({
       const res = await api.deleteTechnician(tech.id);
       if (res.ok) {
         onUpdated({ technicians: res.technicians });
+        if (editingId === tech.id) setEditingId(null);
         onToast(`已删除「${tech.name}」`);
       } else {
         onToast(res.message || '删除失败');
@@ -122,55 +178,119 @@ export function TechManageModal({
           </button>
         </div>
 
-        {/* PWA Install Tip */}
-        <div
-          className="card"
-          style={{
-            boxShadow: 'none',
-            background: '#f5efe4',
-            borderColor: 'rgba(198, 159, 97, 0.35)',
-            fontSize: 12,
-            lineHeight: 1.65,
-            color: '#5a4a35',
-          }}
-        >
-          <strong style={{ display: 'block', marginBottom: 4, color: '#2b4a3e', fontSize: 13 }}>
-            添加到手机桌面（免下载、离线可用）
-          </strong>
-          • <strong>iPhone (Safari)</strong>：点底部「分享」图标 →「添加到主屏幕」
-          <br />• <strong>安卓 (Chrome / Edge)</strong>：点右上角菜单 →「添加到主屏幕 / 安装应用」
-          <br />• 数据保存在当前手机浏览器本地，建议定期在「记录 / 码表」页点击「备份」。
+        {/* Existing list first so renaming is effortless */}
+        <div className="card-title" style={{ marginBottom: 10 }}>
+          当前技师（点右侧铅笔可直接改名）
         </div>
+        <div style={{ marginBottom: 16 }}>
+          {technicians.map((tech) => {
+            const isEditing = editingId === tech.id;
+            if (isEditing) {
+              return (
+                <div
+                  key={tech.id}
+                  className="card"
+                  style={{ boxShadow: 'none', padding: 12, marginBottom: 8, background: '#f7efe3' }}
+                >
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
+                    <label
+                      style={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: '50%',
+                        overflow: 'hidden',
+                        border: '2px solid #a87b4b',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                        position: 'relative',
+                      }}
+                      title="点击更换头像"
+                    >
+                      <img
+                        src={editAvatar || tech.avatar}
+                        alt={tech.name}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: '50% 18%',
+                        }}
+                      />
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleEditFileChange}
+                        style={{ display: 'none' }}
+                      />
+                    </label>
+                    <div style={{ flex: 1, display: 'grid', gap: 7 }}>
+                      <input
+                        className="text-input"
+                        style={{ height: 38, background: '#ffffff' }}
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        placeholder="技师姓名"
+                      />
+                      <input
+                        className="text-input"
+                        style={{ height: 38, background: '#ffffff' }}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        placeholder="头衔，如：首席头疗师"
+                      />
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="primary-btn"
+                      style={{ minHeight: 38, fontSize: 13 }}
+                      disabled={submitting}
+                      onClick={() => handleSaveEdit(tech.id)}
+                    >
+                      <Check size={15} /> 保存修改
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      style={{ minHeight: 38, width: 92, fontSize: 13 }}
+                      onClick={() => setEditingId(null)}
+                    >
+                      取消
+                    </button>
+                  </div>
+                </div>
+              );
+            }
 
-        {/* Store settings */}
-        <form onSubmit={handleSaveStore} className="card" style={{ boxShadow: 'none' }}>
-          <div className="card-title" style={{ marginBottom: 10 }}>
-            <Store size={16} /> 门店券面信息
-          </div>
-          <div className="field">
-            <label>门店名称</label>
-            <input
-              className="text-input"
-              style={{ width: '100%' }}
-              value={storeName}
-              onChange={(e) => setStoreName(e.target.value)}
-              placeholder="例如：云栖 · 东方头疗馆"
-            />
-          </div>
-          <div className="field">
-            <label>券面副标题</label>
-            <input
-              className="text-input"
-              style={{ width: '100%' }}
-              value={storeSubtitle}
-              onChange={(e) => setStoreSubtitle(e.target.value)}
-              placeholder="例如：专属体验礼券"
-            />
-          </div>
-          <button className="secondary-btn" type="submit" disabled={submitting}>
-            保存门店设置
-          </button>
-        </form>
+            return (
+              <div key={tech.id} className="tech-manage-row">
+                <img src={tech.avatar} alt={tech.name} className="tech-avatar" />
+                <div className="tech-info" style={{ textAlign: 'left' }}>
+                  <div className="tech-name">{tech.name}</div>
+                  <div className="tech-title">{tech.title}</div>
+                </div>
+                <button
+                  type="button"
+                  className="icon-action-btn"
+                  onClick={() => startEdit(tech)}
+                  aria-label={`编辑 ${tech.name}`}
+                >
+                  <Pencil size={15} />
+                </button>
+                <button
+                  type="button"
+                  className="danger-icon-btn"
+                  onClick={() => handleDelete(tech)}
+                  disabled={submitting || technicians.length <= 1}
+                  aria-label={`删除 ${tech.name}`}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
 
         {/* Add technician */}
         <form onSubmit={handleAddTech} className="card" style={{ boxShadow: 'none' }}>
@@ -183,8 +303,8 @@ export function TechManageModal({
                 width: 60,
                 height: 60,
                 borderRadius: '50%',
-                border: '1.5px dashed #c69f61',
-                background: '#f6ede0',
+                border: '1.5px dashed #a87b4b',
+                background: '#f5e9d8',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -231,28 +351,55 @@ export function TechManageModal({
           </button>
         </form>
 
-        {/* Existing list */}
-        <div className="card-title" style={{ marginBottom: 10 }}>
-          当前技师列表（{technicians.length} 位）
-        </div>
-        {technicians.map((tech) => (
-          <div key={tech.id} className="tech-manage-row">
-            <img src={tech.avatar} alt={tech.name} className="tech-avatar" style={{ width: 42, height: 42 }} />
-            <div className="tech-info">
-              <div className="tech-name">{tech.name}</div>
-              <div className="tech-title">{tech.title}</div>
-            </div>
-            <button
-              type="button"
-              className="danger-icon-btn"
-              onClick={() => handleDelete(tech)}
-              disabled={submitting || technicians.length <= 1}
-              aria-label={`删除 ${tech.name}`}
-            >
-              <Trash2 size={16} />
-            </button>
+        {/* Store settings */}
+        <form onSubmit={handleSaveStore} className="card" style={{ boxShadow: 'none' }}>
+          <div className="card-title" style={{ marginBottom: 10 }}>
+            <Store size={16} /> 门店品牌文字
           </div>
-        ))}
+          <div className="field">
+            <label>门店名称</label>
+            <input
+              className="text-input"
+              style={{ width: '100%' }}
+              value={storeName}
+              onChange={(e) => setStoreName(e.target.value)}
+              placeholder="例如：青丘"
+            />
+          </div>
+          <div className="field">
+            <label>品牌副标</label>
+            <input
+              className="text-input"
+              style={{ width: '100%' }}
+              value={storeSubtitle}
+              onChange={(e) => setStoreSubtitle(e.target.value)}
+              placeholder="例如：东方养生 · SPA · 采耳"
+            />
+          </div>
+          <button className="secondary-btn" type="submit" disabled={submitting}>
+            保存门店设置
+          </button>
+        </form>
+
+        {/* PWA Install Tip */}
+        <div
+          className="card"
+          style={{
+            boxShadow: 'none',
+            background: '#f5ece0',
+            borderColor: 'rgba(168, 123, 75, 0.32)',
+            fontSize: 12,
+            lineHeight: 1.65,
+            color: '#674e36',
+          }}
+        >
+          <strong style={{ display: 'block', marginBottom: 4, color: '#3c2612', fontSize: 13 }}>
+            添加到手机桌面（免下载、离线可用）
+          </strong>
+          • <strong>iPhone (Safari)</strong>：点底部「分享」图标 →「添加到主屏幕」
+          <br />• <strong>安卓 (Chrome / Edge)</strong>：点右上角菜单 →「添加到主屏幕 / 安装应用」
+          <br />• 数据保存在当前手机本地，建议定期在「记录 / 码表」页点击「备份」。
+        </div>
       </div>
     </div>
   );

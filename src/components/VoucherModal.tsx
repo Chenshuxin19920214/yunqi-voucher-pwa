@@ -50,7 +50,7 @@ export function VoucherModal({ voucher, config, onClose, onToast }: VoucherModal
   if (!voucher) return null;
 
   const serial = String(voucher.index).padStart(3, '0');
-  const filename = `舒缓头疗券_No${serial}_${voucher.technicianName || '技师'}.png`;
+  const filename = `青丘_舒缓头疗礼券_No${serial}_${voucher.technicianName || '技师'}.png`;
 
   const handleSave = async () => {
     if (!posterUrl) return;
@@ -71,7 +71,7 @@ export function VoucherModal({ voucher, config, onClose, onToast }: VoucherModal
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>电子体验券 · No.{serial}</h3>
+          <h3>青丘体验礼券 · No.{serial}</h3>
           <button className="close-btn" onClick={onClose} aria-label="关闭">
             <X size={18} />
           </button>

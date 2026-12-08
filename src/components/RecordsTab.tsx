@@ -65,7 +65,7 @@ export function RecordsTab({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `头疗验券备份_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `青丘验券备份_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

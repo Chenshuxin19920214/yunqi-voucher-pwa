@@ -73,11 +73,13 @@ export function IssueTab({
     }
   };
 
+  const gridClass = technicians.length === 3 ? 'tech-grid' : 'tech-grid cols-2';
+
   return (
     <div>
       {stats.exhausted && (
         <div className="exhausted-banner">
-          <AlertTriangle size={34} color="#c63e3a" />
+          <AlertTriangle size={34} color="#b84237" />
           <h3>300 个密码已全部发放完毕</h3>
           <p>
             本地密码表已用尽，发券功能已自动失效。
@@ -91,20 +93,20 @@ export function IssueTab({
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">
-            <Sparkles size={16} color="#c69f61" />
-            默认发券内容
+            <Sparkles size={16} color="#a87b4b" />
+            默认发券礼遇
           </h2>
-          <span style={{ fontSize: 12, color: '#8c9690' }}>一券一码</span>
+          <span style={{ fontSize: 11.5, color: '#9e8770' }}>一券一码</span>
         </div>
         <div className="service-summary">
           <div className="service-pill">
-            <div className="service-pill-label">体验项目</div>
+            <div className="service-pill-label">专享体验项目</div>
             <div className="service-pill-value">{config.defaultServiceName}</div>
             <div className="service-pill-sub">{config.defaultDuration}</div>
           </div>
           <div className="service-pill">
-            <div className="service-pill-label">有效期</div>
-            <div className="service-pill-value">{config.defaultValidityDays} 天内有效</div>
+            <div className="service-pill-label">礼券有效期</div>
+            <div className="service-pill-value">{config.defaultValidityDays} 日内有效</div>
             <div className="service-pill-sub" style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
               <CalendarClock size={12} /> 至 {expireText}
             </div>
@@ -112,19 +114,19 @@ export function IssueTab({
         </div>
       </div>
 
-      {/* Technician selector */}
+      {/* Technician studio portrait selector */}
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">
-            <UserCheck size={16} color="#2b4a3e" />
-            选择发券技师
+            <UserCheck size={16} color="#462e16" />
+            选择服务技师
           </h2>
           <button type="button" className="link-btn" onClick={onOpenManage}>
-            <Settings2 size={14} /> 管理技师
+            <Settings2 size={14} /> 修改姓名 / 管理
           </button>
         </div>
 
-        <div className="tech-grid">
+        <div className={gridClass}>
           {technicians.map((tech) => {
             const selected = tech.id === effectiveTechId;
             return (
@@ -134,7 +136,9 @@ export function IssueTab({
                 className={`tech-card ${selected ? 'selected' : ''}`}
                 onClick={() => setSelectedTechId(tech.id)}
               >
-                <img src={tech.avatar} alt={tech.name} className="tech-avatar" />
+                <div className="tech-portrait-wrap">
+                  <img src={tech.avatar} alt={tech.name} className="tech-portrait" />
+                </div>
                 <div className="tech-info">
                   <div className="tech-name">{tech.name}</div>
                   <div className="tech-title">{tech.title}</div>
@@ -157,26 +161,26 @@ export function IssueTab({
         disabled={stats.exhausted || issuing || !selectedTech}
         onClick={handleIssue}
       >
-        <Ticket size={20} />
+        <Ticket size={19} />
         {stats.exhausted
-          ? '300 张券已全部发完（已失效）'
+          ? '300 张礼券已全部发完（已失效）'
           : issuing
-          ? '正在出券并生成二维码...'
-          : `立即发券（技师：${selectedTech?.name || '未选'}）`}
+          ? '正在绘制高清礼券图片...'
+          : `生成体验礼券（${selectedTech?.name || '未选'}）`}
       </button>
 
       <p
         style={{
           textAlign: 'center',
           fontSize: 12,
-          color: '#8c9690',
+          color: '#9e8770',
           marginTop: 12,
           lineHeight: 1.6,
         }}
       >
-        点击发券将从本地 300 个密码表中取出下一枚唯一券码，
+        发券将从本地 300 码表中取出唯一密码，生成青丘定制高清海报图，
         <br />
-        生成含技师头像、项目信息与二维码的高清图片并支持保存。
+        支持一键保存或手机长按存入相册发送给顾客。
       </p>
     </div>
   );

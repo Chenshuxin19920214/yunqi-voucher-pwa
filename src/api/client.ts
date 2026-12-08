@@ -25,6 +25,12 @@ export const api = {
   }): Promise<{ ok: boolean; technician: Technician; technicians: Technician[]; message?: string }> =>
     localEngine.addTechnician(payload),
 
+  updateTechnician: async (
+    id: string,
+    payload: { name?: string; title?: string; avatarDataUrl?: string }
+  ): Promise<{ ok: boolean; technician?: Technician; technicians: Technician[]; message?: string }> =>
+    localEngine.updateTechnician(id, payload),
+
   deleteTechnician: async (
     id: string
   ): Promise<{ ok: boolean; technicians: Technician[]; message?: string }> =>

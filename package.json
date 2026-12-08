@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host --port 4173",
-    "package:pwa": "vite build && mkdir -p release && rm -f release/头疗验券-PWA部署包.zip && (cd dist && zip -r ../release/头疗验券-PWA部署包.zip .)",
+    "package:pwa": "vite build && mkdir -p release && rm -f release/头疗验券-PWA部署包.zip release/青丘验券-PWA部署包.zip && (cd dist && zip -r ../release/青丘验券-PWA部署包.zip .)",
     "start": "NODE_ENV=production tsx server/index.ts",
     "init-data": "tsx server/init-data.ts"
   },

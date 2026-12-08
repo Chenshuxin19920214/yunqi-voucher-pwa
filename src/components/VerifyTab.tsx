@@ -1,19 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
-import {
-  Camera,
-  CameraOff,
-  CheckCircle2,
-  Image as ImageIcon,
-  Keyboard,
-  RefreshCw,
-  ShieldAlert,
-  XCircle,
-} from 'lucide-react';
+import { Camera, CameraOff, Image as ImageIcon, Keyboard } from 'lucide-react';
 import { api } from '../api/client';
 import type { VerifyResponse, VoucherStats } from '../types';
 import { playFeedback } from '../utils/feedback';
-import { formatDateDots, formatDateTime, formatSerial } from '../utils/format';
+import { VerifyResultOverlay } from './VerifyResultOverlay';
 
 interface VerifyTabProps {
   onStatsUpdated: (stats: VoucherStats) => void;
@@ -65,11 +56,11 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
     setVerifying(true);
     try {
       const res = await api.verifyVoucher(code);
-      setResult(res);
       if (res.stats) {
         onStatsUpdated(res.stats);
       }
       playFeedback(res.ok ? 'success' : 'error');
+      setResult(res);
       if (res.ok) {
         setManualCode('');
       }
@@ -80,7 +71,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
       setVerifying(false);
       setTimeout(() => {
         busyRef.current = false;
-      }, 600);
+      }, 650);
     }
   };
 
@@ -95,7 +86,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
       window.location.hostname !== '127.0.0.1'
     ) {
       setCameraError(
-        '当前页面不是 HTTPS 安全环境，手机浏览器会禁止调用摄像头。请通过 HTTPS 网址访问，或使用下方「相册识图 / 手动输码」完成验券。'
+        '当前页面不是 HTTPS 安全环境，手机浏览器会禁止调用摄像头。请使用 HTTPS 链接打开，或点击下方「相册选图识码 / 手动输码」完成验券。'
       );
       return;
     }
@@ -110,7 +101,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
         { facingMode: 'environment' },
         {
           fps: 10,
-          qrbox: { width: 220, height: 220 },
+          qrbox: { width: 225, height: 225 },
           aspectRatio: 1.0,
         },
         async (decodedText) => {
@@ -129,7 +120,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
       if (msg.includes('Permission') || msg.includes('NotAllowed')) {
         setCameraError('未获得摄像头权限，请在浏览器设置中允许相机权限后重试。');
       } else {
-        setCameraError('无法打开摄像头（可能无可用相机或非 HTTPS 环境），可使用相册识图或手动输入券码。');
+        setCameraError('无法打开摄像头（可能无可用相机或未授权），可使用相册选图识码或手动输入。');
       }
     }
   };
@@ -165,95 +156,26 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
     await submitVerification(manualCode);
   };
 
-  const resultTone = !result
-    ? null
-    : result.ok
-    ? 'success'
-    : result.status === 'ALREADY_REDEEMED' || result.status === 'EXPIRED'
-    ? 'warning'
-    : 'error';
-
   return (
     <div>
       {/* Hidden container for file QR decoding */}
       <div id={FILE_READER_ID} style={{ display: 'none' }} />
 
-      {/* Verification Result Banner */}
-      {result && resultTone && (
-        <div className={`result-card ${resultTone}`}>
-          <div className="result-head">
-            {resultTone === 'success' ? (
-              <CheckCircle2 size={28} color="#1f8a5b" />
-            ) : resultTone === 'warning' ? (
-              <ShieldAlert size={28} color="#c47a1c" />
-            ) : (
-              <XCircle size={28} color="#c63e3a" />
-            )}
-            <div>
-              <h3 className="result-title">{result.message}</h3>
-              {result.voucher && (
-                <div style={{ fontSize: 12, color: '#627068', marginTop: 2 }}>
-                  券码：{result.voucher.code}（{formatSerial(result.voucher.index)}）
-                </div>
-              )}
-            </div>
-          </div>
-
-          {result.voucher && result.voucher.status !== 'available' && (
-            <div className="result-details">
-              <div className="detail-row">
-                <span className="detail-label">体验项目</span>
-                <span className="detail-val">
-                  {result.voucher.serviceName || '舒缓头疗'} · {result.voucher.duration || '15分钟'}
-                </span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">发券技师</span>
-                <span className="detail-val" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  {result.voucher.technicianAvatar && (
-                    <img
-                      src={result.voucher.technicianAvatar}
-                      alt={result.voucher.technicianName}
-                      style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover' }}
-                    />
-                  )}
-                  {result.voucher.technicianName || '-'}
-                </span>
-              </div>
-              <div className="detail-row">
-                <span className="detail-label">有效期</span>
-                <span className="detail-val">
-                  {formatDateDots(result.voucher.issuedAt)} 至 {formatDateDots(result.voucher.expiresAt)}
-                </span>
-              </div>
-              {result.voucher.redeemedAt && (
-                <div className="detail-row">
-                  <span className="detail-label">核销时间</span>
-                  <span className="detail-val">{formatDateTime(result.voucher.redeemedAt)}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="secondary-btn"
-            style={{ marginTop: 14, minHeight: 42, background: '#ffffff' }}
-            onClick={() => {
-              setResult(null);
-              startCamera();
-            }}
-          >
-            <RefreshCw size={15} /> 继续扫码验下一张
-          </button>
-        </div>
-      )}
+      {/* Celebratory Full-Screen Verification Overlay */}
+      <VerifyResultOverlay
+        result={result}
+        onClose={() => setResult(null)}
+        onScanNext={() => {
+          setResult(null);
+          startCamera();
+        }}
+      />
 
       {/* Camera Scanner Card */}
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">
-            <Camera size={16} color="#2b4a3e" />
+            <Camera size={16} color="#462e16" />
             摄像头扫码验券
           </h2>
           {scanning && (
@@ -265,18 +187,19 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
 
         <div className="scanner-box">
           <div id={READER_ID} style={{ display: scanning ? 'block' : 'none' }} />
+          {scanning && <div className="scanner-laser" />}
           {!scanning && (
             <div className="scanner-placeholder">
-              <Camera size={38} color="#dfc496" />
+              <Camera size={38} color="#e5c185" />
               <p>
                 {cameraError
                   ? cameraError
-                  : '点击下方按钮开启手机后置摄像头，对准顾客电子券上的二维码即可自动核销。'}
+                  : '开启手机后置摄像头，对准顾客青丘礼券上的二维码即可自动核销并弹出成功提示。'}
               </p>
               <button
                 type="button"
                 className="primary-btn"
-                style={{ minHeight: 44, fontSize: 14, maxWidth: 220, margin: '0 auto' }}
+                style={{ minHeight: 46, fontSize: 14, maxWidth: 224, margin: '0 auto' }}
                 onClick={startCamera}
                 disabled={verifying}
               >
@@ -313,7 +236,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
       <div className="card">
         <div className="card-header">
           <h2 className="card-title">
-            <Keyboard size={16} color="#2b4a3e" />
+            <Keyboard size={16} color="#462e16" />
             手动输入密码核销（备用）
           </h2>
         </div>
@@ -321,7 +244,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
           <input
             type="text"
             className="text-input code-input"
-            placeholder="输入券码，如 HT-XXXX-XXXX"
+            placeholder="输入礼券底部小字密码"
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
             autoComplete="off"
@@ -334,7 +257,7 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
             {verifying ? '核销中...' : '核销'}
           </button>
         </form>
-        <p style={{ margin: '8px 0 0', fontSize: 11, color: '#8c9690' }}>
+        <p style={{ margin: '8px 0 0', fontSize: 11, color: '#9e8770' }}>
           提示：支持不区分大小写，可省略横杠直接输入 10 位字母数字。
         </p>
       </div>
