@@ -80,21 +80,13 @@ export async function renderVoucherPoster(
   const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif';
 
   let templateImg: HTMLImageElement | null = null;
-  let sealDarkImg: HTMLImageElement | null = null;
 
-  await Promise.all([
-    loadImage('./brand/voucher-template.webp')
-      .catch(() => loadImage('./brand/voucher-template.png'))
-      .then((img) => {
-        templateImg = img;
-      })
-      .catch(() => undefined),
-    loadImage('./brand/qingqiu-seal.svg')
-      .then((img) => {
-        sealDarkImg = img;
-      })
-      .catch(() => undefined),
-  ]);
+  await loadImage('./brand/voucher-template.webp')
+    .catch(() => loadImage('./brand/voucher-template.png'))
+    .then((img) => {
+      templateImg = img;
+    })
+    .catch(() => undefined);
 
   if (templateImg) {
     // Draw the GPT Song-dynasty transparent-edge Qingqiu template at 1:1 resolution (1024x1536)
@@ -243,24 +235,24 @@ export async function renderVoucherPoster(
     ctx.fillText(tTitle, textStartX + nameW + 10, techY + 55);
   }
 
-  // 4. OVERSIZED Crisp QR Code nested perfectly inside template's 4 tea-gold L-brackets
-  // Template brackets bbox: x=272..751 (center 512), y=894..1364 (center 1129)
+  // 4. OVERSIZED High-Contrast Crisp QR Code nested inside template's 4 tea-gold L-brackets
+  // Full 30% Level-H ECC with standard 4-module quiet zone & ZERO center obstruction -> instant phone camera scan!
   const qrDataUrl = await QRCode.toDataURL(voucher.code, {
-    width: 480,
-    margin: 2,
+    width: 512,
+    margin: 4,
     errorCorrectionLevel: 'H',
     color: {
-      dark: '#3A220D',
+      dark: '#1D1107',
       light: '#FFFFFF',
     },
   });
   const qrImg = await loadImage(qrDataUrl);
 
-  const frameSize = 434;
-  const framePad = 16;
-  const qrDrawSize = frameSize - framePad * 2; // 402px huge crisp QR!
-  const frameX = Math.round(512 - frameSize / 2); // 295
-  const frameY = Math.round(1129 - frameSize / 2); // 912
+  const frameSize = 438;
+  const framePad = 10;
+  const qrDrawSize = frameSize - framePad * 2; // 418px crystal-clear QR with full quiet zone!
+  const frameX = Math.round(512 - frameSize / 2); // 293
+  const frameY = Math.round(1129 - frameSize / 2); // 910
 
   ctx.save();
   ctx.shadowColor = 'rgba(64, 41, 18, 0.10)';
@@ -277,20 +269,6 @@ export async function renderVoucherPoster(
   ctx.stroke();
 
   ctx.drawImage(qrImg, frameX + framePad, frameY + framePad, qrDrawSize, qrDrawSize);
-
-  // Miniature Qingqiu seal badge in QR center (15% width, 100% H-ECC safe)
-  if (sealDarkImg) {
-    const badgeSize = 68;
-    const badgeX = Math.round(512 - badgeSize / 2);
-    const badgeY = Math.round(1129 - badgeSize / 2);
-    drawRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, 14);
-    ctx.fillStyle = '#FFFDF9';
-    ctx.fill();
-    ctx.strokeStyle = '#C69D6B';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-    ctx.drawImage(sealDarkImg, badgeX + 6, badgeY + 6, badgeSize - 12, badgeSize - 12);
-  }
 
   // 5. Very Subtle, Small, Low-Key Identification Code (midpoint between brackets y=1364 & footer y=1419)
   ctx.textAlign = 'center';

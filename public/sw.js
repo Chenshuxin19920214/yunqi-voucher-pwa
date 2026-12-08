@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qingqiu-voucher-pwa-v4';
+const CACHE_NAME = 'qingqiu-voucher-pwa-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

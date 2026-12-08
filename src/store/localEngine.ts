@@ -342,15 +342,6 @@ export const localEngine = {
     }
 
     const target = state.codes[idx];
-    if (target.status === 'available') {
-      return {
-        ok: false,
-        status: 'NOT_ISSUED',
-        message: '该券码尚未发放，无法核销',
-        voucher: target,
-        stats: computeStats(state.codes),
-      };
-    }
 
     if (target.status === 'redeemed') {
       return {
@@ -362,7 +353,7 @@ export const localEngine = {
       };
     }
 
-    if (isVoucherExpired(target)) {
+    if (target.status === 'issued' && isVoucherExpired(target)) {
       return {
         ok: false,
         status: 'EXPIRED',
@@ -372,10 +363,14 @@ export const localEngine = {
       };
     }
 
+    const nowIso = new Date().toISOString();
     const updated: VoucherRecord = {
       ...target,
+      serviceName: target.serviceName || state.config.defaultServiceName || '舒缓头疗',
+      duration: target.duration || state.config.defaultDuration || '15分钟',
+      technicianName: target.technicianName || '青丘门店',
       status: 'redeemed',
-      redeemedAt: new Date().toISOString(),
+      redeemedAt: nowIso,
     };
     state.codes[idx] = updated;
     saveState(state);

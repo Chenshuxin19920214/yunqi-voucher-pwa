@@ -538,6 +538,42 @@ input {
   padding: 28px 20px;
 }
 
+.scanner-overlay-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+}
+
+.scanner-reticle {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border: 2px solid rgba(231, 194, 136, 0.72);
+  border-radius: 18px;
+  box-shadow: 0 0 0 999px rgba(20, 12, 5, 0.22);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.scanner-status-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(34, 21, 10, 0.72);
+  color: #f6e1c1;
+  font-size: 11.5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 7;
+}
+
 .scanner-placeholder p {
   margin: 10px 0 16px;
   font-size: 13px;
