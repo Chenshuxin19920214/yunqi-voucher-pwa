@@ -3,6 +3,7 @@ import { Download, Eye, Search, Upload } from 'lucide-react';
 import { api } from '../api/client';
 import type { BootstrapResponse, VoucherRecord, VoucherStats } from '../types';
 import { formatDateDots, formatDateTime, isExpiredIso } from '../utils/format';
+import { getAndroidNative } from '../utils/voucherCanvas';
 
 interface RecordsTabProps {
   stats: VoucherStats;
@@ -61,11 +62,26 @@ export function RecordsTab({
 
   const handleExport = () => {
     const json = api.exportBackupJson();
+    const filename = `青丘验券备份_${new Date().toISOString().slice(0, 10)}.json`;
+    const native = getAndroidNative();
+    if (native?.saveBackupJson) {
+      try {
+        const res = JSON.parse(native.saveBackupJson(json, filename)) as {
+          ok: boolean;
+          message?: string;
+        };
+        onToast(res.ok ? res.message || '备份已保存到手机「下载」目录' : res.message || '备份失败');
+        return;
+      } catch {
+        onToast('备份保存失败，请重试');
+        return;
+      }
+    }
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `青丘验券备份_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Download, Share2, X, Loader2, Check } from 'lucide-react';
 import type { StoreConfig, VoucherRecord } from '../types';
 import {
+  getAndroidNative,
   renderVoucherPoster,
   savePosterImage,
   sharePosterImage,
@@ -21,7 +22,10 @@ export function VoucherModal({ voucher, config, onClose, onToast }: VoucherModal
   const [canNativeShare, setCanNativeShare] = useState(false);
 
   useEffect(() => {
-    setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+    const hasNativeShare = !!getAndroidNative()?.shareImage;
+    setCanNativeShare(
+      hasNativeShare || (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+    );
   }, []);
 
   useEffect(() => {
@@ -54,9 +58,13 @@ export function VoucherModal({ voucher, config, onClose, onToast }: VoucherModal
 
   const handleSave = async () => {
     if (!posterUrl) return;
-    await savePosterImage(posterUrl, filename);
-    setSaved(true);
-    onToast('已触发图片保存（iOS 也可长按图片存入相册）');
+    try {
+      const res = await savePosterImage(posterUrl, filename);
+      setSaved(true);
+      onToast(res.message);
+    } catch (err) {
+      onToast((err as Error).message || '保存失败，请重试');
+    }
   };
 
   const handleShare = async () => {

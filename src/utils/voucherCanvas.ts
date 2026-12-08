@@ -301,20 +301,63 @@ export async function renderVoucherPoster(
   return canvas.toDataURL('image/png', 1.0);
 }
 
+interface AndroidNativeBridge {
+  saveImageToGallery?: (dataUrl: string, filename: string) => string;
+  shareImage?: (dataUrl: string, filename: string) => string;
+  saveBackupJson?: (jsonText: string, filename: string) => string;
+}
+
+export function getAndroidNative(): AndroidNativeBridge | null {
+  if (typeof window === 'undefined') return null;
+  const bridge = (window as unknown as { AndroidNative?: AndroidNativeBridge }).AndroidNative;
+  return bridge || null;
+}
+
 export async function savePosterImage(
   dataUrl: string,
   filename: string
-): Promise<'shared' | 'downloaded'> {
+): Promise<{ mode: 'gallery' | 'downloaded'; message: string }> {
+  const native = getAndroidNative();
+  if (native?.saveImageToGallery) {
+    try {
+      const raw = native.saveImageToGallery(dataUrl, filename);
+      const res = JSON.parse(raw) as { ok: boolean; message?: string };
+      if (res.ok) {
+        return {
+          mode: 'gallery',
+          message: res.message || '已保存到手机相册（相册 / 青丘验券）',
+        };
+      }
+      throw new Error(res.message || '保存相册失败');
+    } catch (err) {
+      throw new Error((err as Error).message || '保存相册失败');
+    }
+  }
+
   const link = document.createElement('a');
   link.href = dataUrl;
   link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  return 'downloaded';
+  return {
+    mode: 'downloaded',
+    message: '已触发图片保存（iOS 也可长按图片存入相册）',
+  };
 }
 
 export async function sharePosterImage(dataUrl: string, filename: string): Promise<boolean> {
+  const native = getAndroidNative();
+  if (native?.shareImage) {
+    try {
+      const raw = native.shareImage(dataUrl, filename);
+      const res = JSON.parse(raw) as { ok: boolean };
+      return !!res.ok;
+    } catch {
+      return false;
+    }
+  }
+
   try {
     if (!navigator.share || !navigator.canShare) return false;
     const res = await fetch(dataUrl);

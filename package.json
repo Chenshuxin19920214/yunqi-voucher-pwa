@@ -12,6 +12,8 @@
     "init-data": "tsx server/init-data.ts"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
     "express": "^5.1.0",
     "html5-qrcode": "^2.3.8",
     "lucide-react": "^0.511.0",
@@ -20,6 +22,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
     "@types/express": "^5.0.2",
     "@types/node": "^22.15.2",
     "@types/qrcode": "^1.5.5",
