@@ -55,11 +55,15 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
-      - name: Prepare APK output
+      - name: Prepare & verify signed APK output
         run: |
           mkdir -p out-apk
           cp android/app/build/outputs/apk/release/app-release.apk out-apk/qingqiu-voucher.apk
           ls -lh out-apk/qingqiu-voucher.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs out-apk/qingqiu-voucher.apk
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

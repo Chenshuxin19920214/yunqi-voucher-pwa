@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Download, Share2, X, Loader2, Check } from 'lucide-react';
 import type { StoreConfig, VoucherRecord } from '../types';
+import { isNativeAndroidApp } from '../utils/nativeBridge';
 import {
-  getAndroidNative,
   renderVoucherPoster,
   savePosterImage,
   sharePosterImage,
@@ -22,9 +22,9 @@ export function VoucherModal({ voucher, config, onClose, onToast }: VoucherModal
   const [canNativeShare, setCanNativeShare] = useState(false);
 
   useEffect(() => {
-    const hasNativeShare = !!getAndroidNative()?.shareImage;
     setCanNativeShare(
-      hasNativeShare || (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+      isNativeAndroidApp() ||
+        (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
     );
   }, []);
 

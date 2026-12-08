@@ -3,7 +3,7 @@ import { Download, Eye, Search, Upload } from 'lucide-react';
 import { api } from '../api/client';
 import type { BootstrapResponse, VoucherRecord, VoucherStats } from '../types';
 import { formatDateDots, formatDateTime, isExpiredIso } from '../utils/format';
-import { getAndroidNative } from '../utils/voucherCanvas';
+import { isNativeAndroidApp, QingqiuNative } from '../utils/nativeBridge';
 
 interface RecordsTabProps {
   stats: VoucherStats;
@@ -60,22 +60,17 @@ export function RecordsTab({
     };
   }, [filter, query, refreshTick]);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     const json = api.exportBackupJson();
     const filename = `青丘验券备份_${new Date().toISOString().slice(0, 10)}.json`;
-    const native = getAndroidNative();
-    if (native?.saveBackupJson) {
+    if (isNativeAndroidApp()) {
       try {
-        const res = JSON.parse(native.saveBackupJson(json, filename)) as {
-          ok: boolean;
-          message?: string;
-        };
-        onToast(res.ok ? res.message || '备份已保存到手机「下载」目录' : res.message || '备份失败');
-        return;
-      } catch {
-        onToast('备份保存失败，请重试');
-        return;
+        const res = await QingqiuNative.saveBackupJson({ jsonText: json, filename });
+        onToast(res?.message || '备份已保存到手机「下载」目录');
+      } catch (err) {
+        onToast((err as Error).message || '备份保存失败，请重试');
       }
+      return;
     }
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);

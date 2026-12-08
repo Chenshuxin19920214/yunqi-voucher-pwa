@@ -44,7 +44,14 @@ export function VerifyTab({ onStatsUpdated, onToast }: VerifyTabProps) {
   };
 
   useEffect(() => {
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stopCamera();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
       stopCamera();
     };
   }, []);

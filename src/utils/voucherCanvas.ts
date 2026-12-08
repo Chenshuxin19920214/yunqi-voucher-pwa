@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import type { StoreConfig, VoucherRecord } from '../types';
 import { formatDateDots, formatSerial } from './format';
+import { isNativeAndroidApp, QingqiuNative } from './nativeBridge';
 
 /**
  * 1024 × 1536 (2:3) Transparent-Background Luxury Voucher Renderer
@@ -301,37 +302,16 @@ export async function renderVoucherPoster(
   return canvas.toDataURL('image/png', 1.0);
 }
 
-interface AndroidNativeBridge {
-  saveImageToGallery?: (dataUrl: string, filename: string) => string;
-  shareImage?: (dataUrl: string, filename: string) => string;
-  saveBackupJson?: (jsonText: string, filename: string) => string;
-}
-
-export function getAndroidNative(): AndroidNativeBridge | null {
-  if (typeof window === 'undefined') return null;
-  const bridge = (window as unknown as { AndroidNative?: AndroidNativeBridge }).AndroidNative;
-  return bridge || null;
-}
-
 export async function savePosterImage(
   dataUrl: string,
   filename: string
 ): Promise<{ mode: 'gallery' | 'downloaded'; message: string }> {
-  const native = getAndroidNative();
-  if (native?.saveImageToGallery) {
-    try {
-      const raw = native.saveImageToGallery(dataUrl, filename);
-      const res = JSON.parse(raw) as { ok: boolean; message?: string };
-      if (res.ok) {
-        return {
-          mode: 'gallery',
-          message: res.message || '已保存到手机相册（相册 / 青丘验券）',
-        };
-      }
-      throw new Error(res.message || '保存相册失败');
-    } catch (err) {
-      throw new Error((err as Error).message || '保存相册失败');
-    }
+  if (isNativeAndroidApp()) {
+    const res = await QingqiuNative.saveImageToGallery({ dataUrl, filename });
+    return {
+      mode: 'gallery',
+      message: res?.message || '已保存到手机相册（相册 / 青丘验券）',
+    };
   }
 
   const link = document.createElement('a');
@@ -347,12 +327,10 @@ export async function savePosterImage(
 }
 
 export async function sharePosterImage(dataUrl: string, filename: string): Promise<boolean> {
-  const native = getAndroidNative();
-  if (native?.shareImage) {
+  if (isNativeAndroidApp()) {
     try {
-      const raw = native.shareImage(dataUrl, filename);
-      const res = JSON.parse(raw) as { ok: boolean };
-      return !!res.ok;
+      const res = await QingqiuNative.shareImage({ dataUrl, filename });
+      return !!res?.ok;
     } catch {
       return false;
     }
