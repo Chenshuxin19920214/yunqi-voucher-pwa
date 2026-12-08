@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <g stroke="#442B12" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Outer broken rounded square seal -->
+    <path d="M 94 24 H 42 Q 26 24 26 40 V 62"/>
+    <path d="M 106 24 H 158 Q 174 24 174 40 V 88"/>
+    <path d="M 174 102 V 146"/>
+    <path d="M 174 158 V 160 Q 174 176 158 176 H 106"/>
+    <path d="M 94 176 H 42 Q 26 176 26 160 V 74"/>
+    <!-- Left glyph: 青 with mountain peak -->
+    <path d="M 26 74 Q 44 69 62 52 Q 78 65 95 68"/>
+    <path d="M 46 74 H 82"/>
+    <path d="M 64 60 V 91"/>
+    <path d="M 38 92 H 92"/>
+    <path d="M 48 106 V 156"/>
+    <path d="M 48 106 H 82 Q 86 106 86 110 V 156"/>
+    <path d="M 48 122 H 86"/>
+    <path d="M 48 138 H 86"/>
+    <!-- Right glyph: 丘 with hill curve -->
+    <path d="M 146 78 Q 130 92 114 97"/>
+    <path d="M 114 97 V 144"/>
+    <path d="M 114 112 H 158"/>
+    <path d="M 142 112 V 142"/>
+    <!-- Sweeping hill line -->
+    <path d="M 78 158 Q 128 144 174 154"/>
+  </g>
+</svg>

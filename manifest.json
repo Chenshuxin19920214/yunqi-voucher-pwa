@@ -1,0 +1,19 @@
+{
+  "name": "青丘 · 东方养生 SPA 验券台",
+  "short_name": "青丘验券",
+  "description": "青丘东方养生·SPA·采耳 本地发券与扫码核销工作台",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6EFE4",
+  "theme_color": "#462E16",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
